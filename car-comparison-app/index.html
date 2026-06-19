@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Comparador de Autos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #f0f2f5; color: #212121; }
+
+    /* ── Layout shell (mobile frame) ── */
+    .app-wrapper { max-width: 430px; margin: 0 auto; min-height: 100vh; background: #f0f2f5; position: relative; }
+
+    /* ── Header ── */
+    .header { background: #1a1a2e; padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .header-title { color: #fff; font-size: 26px; font-weight: 800; }
+    .header-sub { color: #e94560; font-size: 15px; font-weight: 600; }
+    .header-icon { font-size: 26px; cursor: pointer; }
+
+    /* ── Search ── */
+    .search-box { margin: 14px 16px 0; background: #fff; border-radius: 12px; display: flex; align-items: center; padding: 0 14px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+    .search-box input { flex: 1; height: 44px; border: none; outline: none; font-size: 15px; font-family: inherit; background: transparent; color: #212121; }
+    .search-box .icon { color: #9e9e9e; font-size: 18px; margin-right: 8px; }
+
+    /* ── Filter chips ── */
+    .chips-row { display: flex; overflow-x: auto; gap: 8px; padding: 10px 16px; scrollbar-width: none; }
+    .chips-row::-webkit-scrollbar { display: none; }
+    .chip { white-space: nowrap; padding: 5px 14px; border-radius: 50px; background: #fff; border: 1px solid #e0e0e0; font-size: 12px; font-weight: 500; color: #424242; cursor: pointer; transition: all .2s; }
+    .chip.active { background: #e94560; border-color: #e94560; color: #fff; font-weight: 700; }
+    .chip:hover:not(.active) { border-color: #0f3460; color: #0f3460; }
+
+    /* ── Results count ── */
+    .results-row { display: flex; justify-content: space-between; padding: 4px 16px 6px; font-size: 13px; color: #757575; }
+    .selected-count { color: #e94560; font-weight: 600; }
+
+    /* ── Car cards ── */
+    .cards-list { padding: 0 16px 120px; display: flex; flex-direction: column; gap: 12px; }
+    .car-card { background: #fff; border-radius: 12px; overflow: hidden; display: flex; box-shadow: 0 2px 8px rgba(0,0,0,.1); transition: transform .15s, box-shadow .15s; cursor: pointer; }
+    .car-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.14); }
+    .car-card.selected { outline: 2.5px solid #e94560; }
+    .brand-stripe { width: 6px; flex-shrink: 0; }
+    .card-body { flex: 1; padding: 14px; }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .card-brand { font-size: 11px; color: #9e9e9e; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+    .card-model { font-size: 20px; font-weight: 800; color: #212121; margin-top: 2px; }
+    .card-year { font-size: 13px; color: #9e9e9e; margin-top: 1px; }
+    .price-block { text-align: right; }
+    .card-price { font-size: 15px; font-weight: 700; color: #1a1a2e; }
+    .stars { color: #f5a623; font-size: 13px; margin-top: 3px; }
+    .engine-row { font-size: 12px; color: #757575; margin-bottom: 8px; display: flex; align-items: center; gap: 4px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 50px; font-size: 11px; font-weight: 600; }
+    .badge-adj { background: #27ae60; color: #fff; }
+    .badge-noadj { background: #e74c3c; color: #fff; }
+    .badge-plan { background: #f5f5f5; color: #424242; border: 1px solid #e0e0e0; font-weight: 500; }
+    .card-actions { display: flex; gap: 8px; }
+    .btn-detail { flex: 1; background: #1a1a2e; color: #fff; border: none; padding: 8px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background .2s; }
+    .btn-detail:hover { background: #0f3460; }
+    .btn-compare { flex: 1; background: transparent; color: #0f3460; border: 1.5px solid #0f3460; padding: 8px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 4px; transition: all .2s; }
+    .btn-compare:hover, .btn-compare.active { background: #e94560; border-color: #e94560; color: #fff; }
+
+    /* ── Compare bar ── */
+    .compare-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: #1a1a2e; display: none; align-items: center; justify-content: space-between; padding: 14px 16px 24px; box-shadow: 0 -4px 20px rgba(0,0,0,.25); z-index: 100; }
+    .compare-bar.visible { display: flex; }
+    .compare-bar-left { display: flex; align-items: center; gap: 8px; color: #fff; font-size: 14px; }
+    .compare-bar-btn { background: #f5a623; color: #1a1a2e; border: none; padding: 10px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 6px; transition: background .2s; }
+    .compare-bar-btn:hover { background: #e09315; }
+
+    /* ── Modal overlay ── */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 200; align-items: flex-end; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 430px; border-radius: 20px 20px 0 0; max-height: 90vh; overflow-y: auto; animation: slideUp .3s ease; }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-hero { padding: 20px; color: #fff; position: relative; overflow: hidden; min-height: 160px; }
+    .modal-back { position: absolute; top: 16px; left: 16px; width: 36px; height: 36px; border-radius: 18px; background: rgba(0,0,0,.25); border: none; color: #fff; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .modal-brand { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; opacity: .8; margin-top: 40px; }
+    .modal-model { font-size: 28px; font-weight: 800; margin-top: 4px; }
+    .modal-price { font-size: 20px; font-weight: 600; margin-top: 4px; opacity: .9; }
+    .modal-tabs { display: flex; overflow-x: auto; background: #fff; border-bottom: 1px solid #e0e0e0; scrollbar-width: none; }
+    .modal-tabs::-webkit-scrollbar { display: none; }
+    .modal-tab { white-space: nowrap; padding: 12px 18px; border-bottom: 3px solid transparent; font-size: 14px; font-weight: 500; color: #9e9e9e; cursor: pointer; transition: all .2s; }
+    .modal-tab.active { border-bottom-color: #e94560; color: #e94560; font-weight: 700; }
+    .modal-body { padding: 16px; }
+    .detail-section { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+    .detail-section-title { font-size: 15px; font-weight: 700; color: #212121; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 8px; }
+    .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f5f5f5; }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-label { font-size: 13px; color: #757575; }
+    .detail-value { font-size: 13px; color: #212121; font-weight: 500; text-align: right; }
+    .detail-value.highlight { color: #0f3460; font-weight: 700; }
+    .adj-banner { display: flex; align-items: center; gap: 14px; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .adj-banner-icon { font-size: 30px; }
+    .adj-banner-title { color: #fff; font-size: 16px; font-weight: 700; }
+    .adj-banner-sub { color: rgba(255,255,255,.85); font-size: 12px; margin-top: 2px; }
+    .pro-item { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-bottom: 1px solid #f5f5f5; }
+    .pro-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+    .pro-text { font-size: 13px; color: #212121; line-height: 1.5; }
+
+    /* ── Compare modal ── */
+    .compare-modal { background: #fff; width: 100%; max-width: 430px; border-radius: 20px 20px 0 0; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; animation: slideUp .3s ease; }
+    .compare-car-headers { display: flex; border-bottom: 1px solid #e0e0e0; }
+    .compare-label-col { width: 100px; flex-shrink: 0; }
+    .compare-car-col { flex: 1; padding: 10px 6px; border-top: 4px solid; text-align: center; }
+    .compare-car-col-brand { font-size: 10px; color: #9e9e9e; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+    .compare-car-col-model { font-size: 13px; font-weight: 800; color: #212121; }
+    .compare-section-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid #e0e0e0; scrollbar-width: none; }
+    .compare-section-tabs::-webkit-scrollbar { display: none; }
+    .compare-section-tab { white-space: nowrap; padding: 10px 16px; font-size: 12px; font-weight: 500; color: #9e9e9e; cursor: pointer; border-bottom: 3px solid transparent; }
+    .compare-section-tab.active { color: #e94560; border-bottom-color: #e94560; font-weight: 700; }
+    .compare-body { overflow-y: auto; flex: 1; }
+    .compare-row { display: flex; border-bottom: 1px solid #f0f0f0; }
+    .compare-row-label { width: 100px; flex-shrink: 0; background: #f5f5f5; padding: 10px 8px; display: flex; align-items: center; }
+    .compare-row-label span { font-size: 11px; font-weight: 600; color: #757575; }
+    .compare-cell { flex: 1; padding: 10px 6px; text-align: center; display: flex; align-items: center; justify-content: center; }
+    .compare-cell span { font-size: 12px; color: #212121; font-weight: 500; }
+    .compare-cell.best { background: #e8f5e9; }
+    .compare-cell.best span { color: #27ae60; font-weight: 700; }
+    .compare-cell.worst { background: #ffebee; }
+    .compare-cell.worst span { color: #e74c3c; font-weight: 700; }
+    .adj-cell { display: inline-flex; align-items: center; gap: 3px; padding: 4px 10px; border-radius: 50px; font-size: 12px; font-weight: 700; color: #fff; }
+    .legend { display: flex; justify-content: center; gap: 24px; padding: 12px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #757575; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .adv-card { border-left: 4px solid; background: #fff; border-radius: 12px; padding: 14px; margin: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+    .adv-car-name { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+    .adv-label { font-size: 11px; font-weight: 700; color: #757575; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; margin-top: 10px; }
+    .adv-item { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 5px; }
+    .adv-text { font-size: 13px; color: #212121; line-height: 1.5; }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-thumb { background: #e0e0e0; border-radius: 2px; }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="header-title">Comparador</div>
+      <div class="header-sub">de Autos 🚗</div>
+    </div>
+    <span class="header-icon" onclick="openFavs()" title="Favoritos">🤍</span>
+  </div>
+
+  <!-- Search -->
+  <div class="search-box">
+    <span class="icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Buscar marca o modelo..." oninput="applyFilters()" />
+  </div>
+
+  <!-- Brand chips -->
+  <div class="chips-row" id="brandChips"></div>
+
+  <!-- Filter chips -->
+  <div class="chips-row" id="filterChips"></div>
+
+  <!-- Results -->
+  <div class="results-row">
+    <span id="resultsCount">6 autos encontrados</span>
+    <span class="selected-count" id="selectedCount" style="display:none"></span>
+  </div>
+
+  <!-- Cards -->
+  <div class="cards-list" id="cardsList"></div>
+
+  <!-- Compare bar -->
+  <div class="compare-bar" id="compareBar">
+    <div class="compare-bar-left">
+      <span>⇄</span>
+      <span id="compareBarText">0 seleccionados</span>
+    </div>
+    <button class="compare-bar-btn" onclick="openCompare()">Comparar ahora →</button>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detailOverlay">
+  <div class="modal" id="detailModal">
+    <div class="modal-hero" id="modalHero">
+      <button class="modal-back" onclick="closeDetail()">←</button>
+      <div class="modal-brand" id="modalBrand"></div>
+      <div class="modal-model" id="modalModel"></div>
+      <div class="modal-price" id="modalPrice"></div>
+      <div class="stars" id="modalStars"></div>
+    </div>
+    <div class="modal-tabs" id="modalTabs"></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Compare Modal -->
+<div class="modal-overlay" id="compareOverlay">
+  <div class="compare-modal" id="compareModal">
+    <div class="header" style="border-radius:20px 20px 0 0; padding:14px 16px;">
+      <button onclick="closeCompare()" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:36px;height:36px;border-radius:18px;font-size:20px;cursor:pointer;">←</button>
+      <span style="color:#fff;font-size:18px;font-weight:700;">Comparativa</span>
+      <div style="width:36px"></div>
+    </div>
+    <div id="compareCarHeaders" class="compare-car-headers"></div>
+    <div class="compare-section-tabs" id="compareSectionTabs"></div>
+    <div class="compare-body" id="compareBody"></div>
+  </div>
+</div>
+
+<script>
+const CARS = [
+  {
+    id:'1', brand:'Toyota', model:'Corolla Cross', year:2024, price:42500000,
+    color:'#EB0A1E', rating:4.5,
+    engine:{ displacement:'1.8L', type:'Híbrido (HEV)', power:'122 CV', torque:'142 Nm', transmission:'CVT', fuel:'Nafta + Eléctrico', consumption:'5.6L/100km' },
+    plan:{ type:'Plan de Ahorro', adjudicacionPactada:true, cuotas:84, anticipo:20, tasa:'TNA 45%', desc:'Plan Toyota con adjudicación en cuota 12' },
+    specs:{ traccion:'4WD (AWD eléctrico)', largo:'4.460 mm', ancho:'1.825 mm', maletero:'487 L', peso:'1.620 kg', velMax:'160 km/h', acel:'8.1 seg 0-100' },
+    advantages:['Tecnología híbrida reduce consumo hasta 30%','Garantía oficial 3 años / 100.000 km','Alta reventa en el mercado','Excelente seguridad (5 estrellas NCAP)','Servicio postventa reconocido'],
+    disadvantages:['Precio de lista más elevado','Repuestos importados pueden demorar'],
+    features:['Control crucero adaptativo','Cámara 360°','Android Auto / CarPlay','Head-up display','Asientos de cuero','8 airbags'],
+  },
+  {
+    id:'2', brand:'Volkswagen', model:'Taos', year:2024, price:38900000,
+    color:'#00457C', rating:4.2,
+    engine:{ displacement:'1.4L TSI', type:'Turbo Nafta', power:'150 CV', torque:'250 Nm', transmission:'DSG 7 vel.', fuel:'Nafta', consumption:'7.2L/100km' },
+    plan:{ type:'Plan Empresa', adjudicacionPactada:false, cuotas:60, anticipo:30, tasa:'TNA 52%', desc:'Plan VW sin adjudicación garantizada' },
+    specs:{ traccion:'FWD (Delantera)', largo:'4.466 mm', ancho:'1.842 mm', maletero:'471 L', peso:'1.400 kg', velMax:'200 km/h', acel:'8.4 seg 0-100' },
+    advantages:['Motor 1.4 TSI eficiente y potente','Caja DSG muy suave y rápida','Excelente comportamiento dinámico','Conectividad MIB3 de última generación'],
+    disadvantages:['Sin adjudicación pactada en plan','Costo de mantenimiento moderado-alto','Espacio trasero algo justo'],
+    features:['App-Connect (Android Auto/CarPlay)','Freno de estacionamiento eléctrico','Control de crucero activo','Sensor de ángulo muerto','6 airbags'],
+  },
+  {
+    id:'3', brand:'Ford', model:'Territory', year:2024, price:35600000,
+    color:'#003478', rating:4.0,
+    engine:{ displacement:'1.5L EcoBoost', type:'Turbo Nafta', power:'142 CV', torque:'225 Nm', transmission:'CVT', fuel:'Nafta', consumption:'7.8L/100km' },
+    plan:{ type:'Plan de Ahorro', adjudicacionPactada:true, cuotas:72, anticipo:15, tasa:'TNA 48%', desc:'Plan Ford con adjudicación garantizada cuota 6' },
+    specs:{ traccion:'FWD (Delantera)', largo:'4.521 mm', ancho:'1.855 mm', maletero:'540 L', peso:'1.485 kg', velMax:'175 km/h', acel:'9.5 seg 0-100' },
+    advantages:['Adjudicación garantizada desde cuota 6','Precio más accesible del segmento','Amplio espacio interior','Garantía 3 años / 100.000 km'],
+    disadvantages:['CVT menos deportivo que DSG','Sin tracción integral','Consumo algo elevado'],
+    features:['SYNC 3 con pantalla 8"','FordPass Connect WiFi','Control de crucero','Asistencia en pendientes','6 airbags','Cámara trasera'],
+  },
+  {
+    id:'4', brand:'Chevrolet', model:'Tracker', year:2024, price:33200000,
+    color:'#D4A017', rating:4.1,
+    engine:{ displacement:'1.2L Turbo', type:'Turbo Nafta', power:'133 CV', torque:'230 Nm', transmission:'CVT', fuel:'Nafta', consumption:'6.9L/100km' },
+    plan:{ type:'Plan de Ahorro', adjudicacionPactada:true, cuotas:84, anticipo:20, tasa:'TNA 50%', desc:'Plan Chevrolet adjudicación en 30% del plan' },
+    specs:{ traccion:'FWD (Delantera)', largo:'4.262 mm', ancho:'1.787 mm', maletero:'393 L', peso:'1.320 kg', velMax:'170 km/h', acel:'9.8 seg 0-100' },
+    advantages:['Motor 1.2T eficiente con buen torque','Mejor relación precio/equipamiento','Plan de ahorro con adjudicación pactada','Conectividad MyLink con pantalla 8"'],
+    disadvantages:['Motor menos potente que competidores','Sin AWD disponible'],
+    features:['MyLink 8" táctil','Android Auto / Apple CarPlay','Cámara de reversa','Sensor de estacionamiento','6 airbags','Control de estabilidad'],
+  },
+  {
+    id:'5', brand:'Renault', model:'Duster', year:2024, price:31800000,
+    color:'#FFCC00', rating:3.9,
+    engine:{ displacement:'1.3L Turbo', type:'Turbo Nafta', power:'150 CV', torque:'250 Nm', transmission:'CVT X-Tronic', fuel:'Nafta', consumption:'7.4L/100km' },
+    plan:{ type:'Crédito Tradicional', adjudicacionPactada:false, cuotas:48, anticipo:40, tasa:'TNA 55%', desc:'Crédito bancario Renault Finance sin adjudicación' },
+    specs:{ traccion:'4x4 disponible', largo:'4.341 mm', ancho:'1.804 mm', maletero:'625 L', peso:'1.380 kg', velMax:'180 km/h', acel:'9.2 seg 0-100' },
+    advantages:['Excelente capacidad off-road','Precio más competitivo del mercado','Alta capacidad de maletero','Ideal para caminos de tierra'],
+    disadvantages:['Sin adjudicación pactada','Tasa de financiamiento elevada','Interior más básico que rivales'],
+    features:['MediaNav 8"','Android Auto / CarPlay','Tracción 4x4 con bloqueo','Cámara multiángulo','6 airbags','Sensores de lluvia'],
+  },
+  {
+    id:'6', brand:'Peugeot', model:'2008', year:2024, price:36700000,
+    color:'#003189', rating:4.3,
+    engine:{ displacement:'1.2L PureTech 130', type:'Turbo Nafta', power:'130 CV', torque:'230 Nm', transmission:'EAT8 (8 vel.)', fuel:'Nafta', consumption:'6.6L/100km' },
+    plan:{ type:'Leasing', adjudicacionPactada:false, cuotas:36, anticipo:25, tasa:'TNA 49%', desc:'Leasing Peugeot Finance con opción de compra' },
+    specs:{ traccion:'FWD (Delantera)', largo:'4.300 mm', ancho:'1.770 mm', maletero:'434 L', peso:'1.250 kg', velMax:'190 km/h', acel:'9.0 seg 0-100' },
+    advantages:['Diseño premium y diferenciado','Consumo de combustible muy bajo','Caja automática EAT8 de 8 velocidades','i-Cockpit con instrumentación digital'],
+    disadvantages:['Leasing sin adjudicación directa','Repuestos más costosos','Volante pequeño i-Cockpit puede no gustar a todos'],
+    features:['i-Cockpit 3D','Pantalla táctil 10"','Android Auto / CarPlay','Frenado automático de emergencia','6 airbags','Head-up display'],
+  },
+];
+
+const BRANDS = ['Todas', ...new Set(CARS.map(c => c.brand))];
+const FILTERS = ['Todos','Adj. Pactada','Sin Adj.','Menor precio','Mayor precio','Mejor rating'];
+const SECTIONS = ['Precio y plan','Motorización','Desempeño','Ventajas'];
+const DETAIL_TABS = ['General','Motorización','Plan','Ventajas','Equipamiento'];
+
+let activeBrand = 'Todas';
+let activeFilter = 'Todos';
+let selectedCars = [];
+let currentDetailCar = null;
+let activeDetailTab = 'General';
+let activeCompareSection = 'Precio y plan';
+
+function fmt(n) {
+  return new Intl.NumberFormat('es-AR', { style:'currency', currency:'ARS', minimumFractionDigits:0 }).format(n);
+}
+function stars(r) {
+  let s = '';
+  for (let i = 1; i <= 5; i++) {
+    s += i <= Math.floor(r) ? '★' : i - 0.5 <= r ? '⯨' : '☆';
+  }
+  return s + ` ${r.toFixed(1)}`;
+}
+
+/* ── Render brand chips ── */
+function renderBrandChips() {
+  document.getElementById('brandChips').innerHTML = BRANDS.map(b =>
+    `<div class="chip${activeBrand===b?' active':''}" onclick="setBrand('${b}')">${b}</div>`
+  ).join('');
+}
+
+/* ── Render filter chips ── */
+function renderFilterChips() {
+  document.getElementById('filterChips').innerHTML = FILTERS.map(f =>
+    `<div class="chip${activeFilter===f?' active':''}" onclick="setFilter('${f}')">${f}</div>`
+  ).join('');
+}
+
+function setBrand(b) { activeBrand = b; renderBrandChips(); applyFilters(); }
+function setFilter(f) { activeFilter = f; renderFilterChips(); applyFilters(); }
+
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let result = [...CARS];
+  if (q) result = result.filter(c => c.brand.toLowerCase().includes(q) || c.model.toLowerCase().includes(q));
+  if (activeBrand !== 'Todas') result = result.filter(c => c.brand === activeBrand);
+  if (activeFilter === 'Adj. Pactada') result = result.filter(c => c.plan.adjudicacionPactada);
+  else if (activeFilter === 'Sin Adj.') result = result.filter(c => !c.plan.adjudicacionPactada);
+  else if (activeFilter === 'Menor precio') result.sort((a,b) => a.price - b.price);
+  else if (activeFilter === 'Mayor precio') result.sort((a,b) => b.price - a.price);
+  else if (activeFilter === 'Mejor rating') result.sort((a,b) => b.rating - a.rating);
+  renderCards(result);
+}
+
+function renderCards(list) {
+  document.getElementById('resultsCount').textContent = `${list.length} autos encontrados`;
+  document.getElementById('cardsList').innerHTML = list.map(c => {
+    const isSel = selectedCars.find(s => s.id === c.id);
+    return `
+    <div class="car-card${isSel?' selected':''}" id="card-${c.id}">
+      <div class="brand-stripe" style="background:${c.color}"></div>
+      <div class="card-body">
+        <div class="card-header">
+          <div>
+            <div class="card-brand">${c.brand}</div>
+            <div class="card-model">${c.model}</div>
+            <div class="card-year">${c.year}</div>
+          </div>
+          <div class="price-block">
+            <div class="card-price">${fmt(c.price)}</div>
+            <div class="stars">${stars(c.rating)}</div>
+          </div>
+        </div>
+        <div class="engine-row">⚙️ ${c.engine.displacement} ${c.engine.type} · ${c.engine.power}</div>
+        <div class="badge-row">
+          <span class="badge ${c.plan.adjudicacionPactada?'badge-adj':'badge-noadj'}">
+            ${c.plan.adjudicacionPactada?'✓ Adj. Pactada':'✕ Sin Adj. Pactada'}
+          </span>
+          <span class="badge badge-plan">${c.plan.type}</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-detail" onclick="openDetail('${c.id}')">Ver detalles</button>
+          <button class="btn-compare${isSel?' active':''}" onclick="toggleCompare('${c.id}',event)">
+            ${isSel?'✓ Seleccionado':'⇄ Comparar'}
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCompare(id, ev) {
+  ev.stopPropagation();
+  const car = CARS.find(c => c.id === id);
+  const idx = selectedCars.findIndex(c => c.id === id);
+  if (idx >= 0) {
+    selectedCars.splice(idx, 1);
+  } else {
+    if (selectedCars.length >= 3) { alert('Máximo 3 autos para comparar.'); return; }
+    selectedCars.push(car);
+  }
+  updateCompareBar();
+  applyFilters();
+}
+
+function updateCompareBar() {
+  const bar = document.getElementById('compareBar');
+  const cnt = document.getElementById('compareBarText');
+  const sel = document.getElementById('selectedCount');
+  cnt.textContent = `${selectedCars.length} autos seleccionados`;
+  bar.className = 'compare-bar' + (selectedCars.length >= 2 ? ' visible' : '');
+  if (selectedCars.length > 0) {
+    sel.textContent = `${selectedCars.length} seleccionados`;
+    sel.style.display = 'block';
+  } else {
+    sel.style.display = 'none';
+  }
+}
+
+/* ─── Detail modal ─── */
+function openDetail(id) {
+  currentDetailCar = CARS.find(c => c.id === id);
+  const c = currentDetailCar;
+  document.getElementById('modalHero').style.background = c.color;
+  document.getElementById('modalBrand').textContent = c.brand;
+  document.getElementById('modalModel').textContent = `${c.model} ${c.year}`;
+  document.getElementById('modalPrice').textContent = fmt(c.price);
+  document.getElementById('modalStars').textContent = stars(c.rating);
+  activeDetailTab = 'General';
+  renderDetailTabs();
+  renderDetailBody();
+  document.getElementById('detailOverlay').classList.add('open');
+}
+
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('open');
+}
+
+function renderDetailTabs() {
+  document.getElementById('modalTabs').innerHTML = DETAIL_TABS.map(t =>
+    `<div class="modal-tab${activeDetailTab===t?' active':''}" onclick="switchDetailTab('${t}')">${t}</div>`
+  ).join('');
+}
+
+function switchDetailTab(t) { activeDetailTab = t; renderDetailTabs(); renderDetailBody(); }
+
+function renderDetailBody() {
+  const c = currentDetailCar;
+  let html = '';
+  if (activeDetailTab === 'General') {
+    html = `
+    <div class="detail-section">
+      <div class="detail-section-title">📐 Dimensiones y peso</div>
+      ${detRow('Largo', c.specs.largo)} ${detRow('Ancho', c.specs.ancho)}
+      ${detRow('Maletero', c.specs.maletero)} ${detRow('Peso', c.specs.peso)}
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">⚡ Desempeño</div>
+      ${detRow('Vel. máxima', c.specs.velMax, true)} ${detRow('0-100 km/h', c.specs.acel, true)}
+      ${detRow('Tracción', c.specs.traccion)}
+    </div>`;
+  } else if (activeDetailTab === 'Motorización') {
+    html = `
+    <div class="detail-section">
+      <div class="detail-section-title">🔧 Motor y transmisión</div>
+      ${detRow('Cilindrada', c.engine.displacement, true)} ${detRow('Tipo', c.engine.type)}
+      ${detRow('Potencia', c.engine.power, true)} ${detRow('Torque', c.engine.torque)}
+      ${detRow('Transmisión', c.engine.transmission)} ${detRow('Combustible', c.engine.fuel)}
+      ${detRow('Consumo', c.engine.consumption, true)}
+    </div>`;
+  } else if (activeDetailTab === 'Plan') {
+    const ac = c.plan.adjudicacionPactada;
+    html = `
+    <div class="adj-banner" style="background:${ac?'#27ae60':'#e74c3c'}">
+      <div class="adj-banner-icon">${ac?'✅':'❌'}</div>
+      <div>
+        <div class="adj-banner-title">${ac?'Adjudicación Pactada':'Sin Adjudicación Pactada'}</div>
+        <div class="adj-banner-sub">${ac?'Este plan garantiza la entrega del vehículo':'La entrega depende de sorteo o licitación'}</div>
+      </div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">💳 Detalles del plan</div>
+      ${detRow('Tipo de plan', c.plan.type, true)} ${detRow('Cuotas', c.plan.cuotas+' cuotas')}
+      ${detRow('Anticipo', c.plan.anticipo+'%')} ${detRow('Tasa', c.plan.tasa, true)}
+    </div>
+    <div class="detail-section" style="font-size:13px;color:#757575;line-height:1.6">ℹ️ ${c.plan.desc}</div>`;
+  } else if (activeDetailTab === 'Ventajas') {
+    html = `
+    <div class="detail-section">
+      <div class="detail-section-title">👍 Ventajas</div>
+      ${c.advantages.map(a=>`<div class="pro-item"><span class="pro-icon" style="color:#27ae60">✓</span><span class="pro-text">${a}</span></div>`).join('')}
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">👎 Desventajas</div>
+      ${c.disadvantages.map(d=>`<div class="pro-item"><span class="pro-icon" style="color:#e74c3c">✕</span><span class="pro-text">${d}</span></div>`).join('')}
+    </div>`;
+  } else if (activeDetailTab === 'Equipamiento') {
+    html = `
+    <div class="detail-section">
+      <div class="detail-section-title">🛠️ Equipamiento destacado</div>
+      ${c.features.map(f=>`<div class="pro-item"><span class="pro-icon" style="color:#0f3460">✓</span><span class="pro-text">${f}</span></div>`).join('')}
+    </div>`;
+  }
+  document.getElementById('modalBody').innerHTML = html;
+}
+
+function detRow(label, val, hl=false) {
+  return `<div class="detail-row"><span class="detail-label">${label}</span><span class="detail-value${hl?' highlight':''}">${val}</span></div>`;
+}
+
+/* ─── Compare modal ─── */
+function openCompare() {
+  if (selectedCars.length < 2) { alert('Seleccioná al menos 2 autos.'); return; }
+  activeCompareSection = 'Precio y plan';
+  renderCompareCols();
+  renderCompareSectionTabs();
+  renderCompareBody();
+  document.getElementById('compareOverlay').classList.add('open');
+}
+function closeCompare() { document.getElementById('compareOverlay').classList.remove('open'); }
+
+function renderCompareCols() {
+  document.getElementById('compareCarHeaders').innerHTML =
+    '<div class="compare-label-col"></div>' +
+    selectedCars.map(c => `
+      <div class="compare-car-col" style="border-top-color:${c.color}">
+        <div class="compare-car-col-brand">${c.brand}</div>
+        <div class="compare-car-col-model">${c.model}</div>
+        <div style="font-size:11px;color:#9e9e9e">${c.year}</div>
+      </div>`).join('');
+}
+
+function renderCompareSectionTabs() {
+  document.getElementById('compareSectionTabs').innerHTML = SECTIONS.map(s =>
+    `<div class="compare-section-tab${activeCompareSection===s?' active':''}" onclick="switchCompareSection('${s}')">${s}</div>`
+  ).join('');
+}
+
+function switchCompareSection(s) { activeCompareSection = s; renderCompareSectionTabs(); renderCompareBody(); }
+
+function renderCompareBody() {
+  const cs = selectedCars;
+  let html = '';
+
+  if (activeCompareSection === 'Precio y plan') {
+    html += cmpRow('Precio', cs.map(c=>fmt(c.price)), 'price_low');
+    html += `<div class="compare-row">
+      <div class="compare-row-label"><span>Adj. Pactada</span></div>
+      ${cs.map(c=>`<div class="compare-cell"><span class="adj-cell" style="background:${c.plan.adjudicacionPactada?'#27ae60':'#e74c3c'}">${c.plan.adjudicacionPactada?'✓ Sí':'✕ No'}</span></div>`).join('')}
+    </div>`;
+    html += cmpRow('Tipo plan', cs.map(c=>c.plan.type), 'text');
+    html += cmpRow('Cuotas', cs.map(c=>c.plan.cuotas.toString()), 'num_low');
+    html += cmpRow('Anticipo', cs.map(c=>c.plan.anticipo+'%'), 'num_low');
+  } else if (activeCompareSection === 'Motorización') {
+    html += cmpRow('Motor', cs.map(c=>`${c.engine.displacement} ${c.engine.type}`), 'text');
+    html += cmpRow('Potencia', cs.map(c=>c.engine.power), 'num_hi');
+    html += cmpRow('Torque', cs.map(c=>c.engine.torque), 'num_hi');
+    html += cmpRow('Transmisión', cs.map(c=>c.engine.transmission), 'text');
+    html += cmpRow('Consumo', cs.map(c=>c.engine.consumption), 'num_low');
+  } else if (activeCompareSection === 'Desempeño') {
+    html += cmpRow('Vel. máx.', cs.map(c=>c.specs.velMax), 'num_hi');
+    html += cmpRow('0-100 km/h', cs.map(c=>c.specs.acel), 'num_low');
+    html += cmpRow('Tracción', cs.map(c=>c.specs.traccion), 'text');
+    html += cmpRow('Maletero', cs.map(c=>c.specs.maletero), 'num_hi');
+    html += cmpRow('Peso', cs.map(c=>c.specs.peso), 'num_low');
+    html += cmpRow('Rating', cs.map(c=>c.rating+'/5'), 'num_hi');
+  } else if (activeCompareSection === 'Ventajas') {
+    html = cs.map(c => `
+      <div class="adv-card" style="border-left-color:${c.color}">
+        <div class="adv-car-name" style="color:${c.color}">${c.brand} ${c.model}</div>
+        <div class="adv-label">Ventajas</div>
+        ${c.advantages.map(a=>`<div class="adv-item"><span style="color:#27ae60">✓</span><span class="adv-text">${a}</span></div>`).join('')}
+        <div class="adv-label">Desventajas</div>
+        ${c.disadvantages.map(d=>`<div class="adv-item"><span style="color:#e74c3c">✕</span><span class="adv-text">${d}</span></div>`).join('')}
+      </div>`).join('');
+  }
+
+  if (activeCompareSection !== 'Ventajas') {
+    html += `<div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#27ae60"></div> Mejor valor</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#e74c3c"></div> Peor valor</div>
+    </div>`;
+  }
+  document.getElementById('compareBody').innerHTML = html;
+}
+
+function cmpRow(label, vals, type) {
+  let bestIdx = -1, worstIdx = -1;
+  if (type !== 'text') {
+    const nums = vals.map(v => parseFloat(v.replace(/[^0-9.]/g,'')));
+    if (type === 'num_hi' || type === 'price_hi') {
+      bestIdx = nums.indexOf(Math.max(...nums));
+      worstIdx = nums.indexOf(Math.min(...nums));
+    } else {
+      bestIdx = nums.indexOf(Math.min(...nums));
+      worstIdx = nums.indexOf(Math.max(...nums));
+    }
+  }
+  return `<div class="compare-row">
+    <div class="compare-row-label"><span>${label}</span></div>
+    ${vals.map((v,i)=>`<div class="compare-cell${i===bestIdx?' best':i===worstIdx?' worst':''}"><span>${v}</span></div>`).join('')}
+  </div>`;
+}
+
+function openFavs() { alert('Favoritos: Toyota Corolla Cross y Peugeot 2008'); }
+
+// Init
+renderBrandChips();
+renderFilterChips();
+applyFilters();
+</script>
+</body>
+</html>
